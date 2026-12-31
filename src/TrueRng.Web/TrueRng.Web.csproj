@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.16" />
+    <ProjectReference Include="../TrueRng.Core/TrueRng.Core.csproj" />
+    <EmbeddedResource Include="wwwroot/*" LogicalName="web.%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

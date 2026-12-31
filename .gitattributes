@@ -2,5 +2,5 @@
 *.sh text eol=lf
 *.png binary
 *.ico binary
-src/InfNoise.Core/WordLists/*.txt text eol=lf
+src/TrueRng.Core/WordLists/*.txt text eol=lf
 licenses/*.txt text eol=lf

@@ -12,30 +12,30 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-      - run: dotnet test tests/InfNoise.Tests -c Release
+      - run: dotnet test tests/TrueRng.Tests -c Release
       - run: ./publish.sh
         shell: bash
       - name: Run the published command-line tool
         shell: bash
         run: |
-          dist/infnoise-cli.exe selftest --demo
-          dist/infnoise-cli.exe otp --demo --pages 8 --out pad.pdf
-          dist/infnoise-cli.exe noise --demo --length 0:0:5 --out noise.mp3
-          dist/infnoise-cli.exe noise --demo --length 0:0:5 --stereo --out noise.flac
-          dist/infnoise-cli.exe diceware --demo --lang fr --count 3
+          dist/truerng-cli.exe selftest --demo
+          dist/truerng-cli.exe otp --demo --pages 8 --out pad.pdf
+          dist/truerng-cli.exe noise --demo --length 0:0:5 --out noise.mp3
+          dist/truerng-cli.exe noise --demo --length 0:0:5 --stereo --out noise.flac
+          dist/truerng-cli.exe diceware --demo --lang fr --count 3
       - name: Install, use and remove the Windows service
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           function Check($ok, $what) { if (-not $ok) { throw "FAILED: $what" }; "ok: $what" }
-          ./dist/infnoise-cli.exe service install --port 8123 --public-url https://example.com/rng --demo
+          ./dist/truerng-cli.exe service install --port 8123 --public-url https://example.com/rng --demo
           Check ($LASTEXITCODE -eq 0) 'install'
-          $s = Get-CimInstance Win32_Service -Filter "Name='InfNoiseWeb'"
+          $s = Get-CimInstance Win32_Service -Filter "Name='TrueRngWeb'"
           $s | Format-List State, StartMode, StartName, PathName
           Check ($s.State -eq 'Running' -and $s.StartMode -eq 'Auto' -and $s.StartName -like '*LocalService') 'runs as LocalService'
-          ./dist/infnoise-cli.exe service install --port 8124 --demo
+          ./dist/truerng-cli.exe service install --port 8124 --demo
           Check ($LASTEXITCODE -eq 2) 'a second install is refused'
-          $u = 'http://127.0.0.1:8123/api'; $h = @{ 'X-InfNoise' = '1' }
+          $u = 'http://127.0.0.1:8123/api'; $h = @{ 'X-TrueRng' = '1' }
           foreach ($body in '{"command":"diceware","options":{"lang":"de"}}', '{"command":"noise","options":{"length":"0:0:2","format":"mp3"}}') {
             $id = (Invoke-RestMethod "$u/jobs" -Method Post -Headers $h -ContentType application/json -Body $body).id
             do { $j = Invoke-RestMethod "$u/jobs/$id" } while ($j.state -in 'waiting', 'running')
@@ -44,30 +44,30 @@ jobs:
             Check ($r.RawContentLength -gt 50) "result of $($r.RawContentLength) bytes"
           }
           Check (-not (Get-NetTCPConnection -LocalPort 8123 -State Listen | Where-Object LocalAddress -notin '127.0.0.1', '::1')) 'listens on this PC only'
-          ./dist/infnoise-cli.exe service uninstall
+          ./dist/truerng-cli.exe service uninstall
           Check ($LASTEXITCODE -eq 0) 'uninstall'
-          Check (-not (Get-Service InfNoiseWeb -ErrorAction SilentlyContinue)) 'service gone'
-          Check (-not (Test-Path "$env:ProgramFiles/InfNoiseNumbers")) 'program folder gone'
+          Check (-not (Get-Service TrueRngWeb -ErrorAction SilentlyContinue)) 'service gone'
+          Check (-not (Test-Path "$env:ProgramFiles/TrueRngNumbers")) 'program folder gone'
           # A port in use must not leave a broken service behind.
           $l = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 8125); $l.Start()
-          ./dist/infnoise-cli.exe service install --port 8125 --demo
+          ./dist/truerng-cli.exe service install --port 8125 --demo
           Check ($LASTEXITCODE -eq 1) 'install on a used port fails'
           $l.Stop()
-          Check (-not (Get-Service InfNoiseWeb -ErrorAction SilentlyContinue)) 'and leaves nothing'
-          Check (-not (Test-Path "$env:ProgramFiles/InfNoiseNumbers")) 'not even a folder'
+          Check (-not (Get-Service TrueRngWeb -ErrorAction SilentlyContinue)) 'and leaves nothing'
+          Check (-not (Test-Path "$env:ProgramFiles/TrueRngNumbers")) 'not even a folder'
           exit 0
       - name: Open the window
         shell: pwsh
         run: |
-          $p = Start-Process ./dist/InfNoiseNumbers.exe -PassThru
+          $p = Start-Process ./dist/TrueRngNumbers.exe -PassThru
           for ($i = 0; $i -lt 30 -and -not $p.MainWindowTitle; $i++) { Start-Sleep 1; $p.Refresh() }
-          if ($p.HasExited -or $p.MainWindowTitle -ne 'Infinite Noise Numbers') { throw "FAILED: window title '$($p.MainWindowTitle)', exited: $($p.HasExited)" }
+          if ($p.HasExited -or $p.MainWindowTitle -ne 'TrueRNG Numbers') { throw "FAILED: window title '$($p.MainWindowTitle)', exited: $($p.HasExited)" }
           "ok: window opened"
           Stop-Process $p
           Get-ChildItem dist/*.exe | Format-Table Name, Length
       - uses: actions/upload-artifact@v4
         with:
-          name: InfNoiseNumbers-win-x64
+          name: TrueRngNumbers-win-x64
           path: dist/
 
   # Pushing a tag such as v1.2.0 or v1.2.0-beta.1 publishes the output tested above.
@@ -85,17 +85,17 @@ jobs:
           test "v$version" = "$GITHUB_REF_NAME" || { echo "::error::Tag $GITHUB_REF_NAME does not match version $version"; exit 1; }
       - uses: actions/download-artifact@v4
         with:
-          name: InfNoiseNumbers-win-x64
-          path: InfNoiseNumbers
+          name: TrueRngNumbers-win-x64
+          path: TrueRngNumbers
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          zip="InfNoiseNumbers-${GITHUB_REF_NAME#v}-win-x64.zip"
-          zip -r "$zip" InfNoiseNumbers
+          zip="TrueRngNumbers-${GITHUB_REF_NAME#v}-win-x64.zip"
+          zip -r "$zip" TrueRngNumbers
           sha256sum "$zip" > SHA256SUMS.txt
           case "$GITHUB_REF_NAME" in *-*) pre=true ;; *) pre=false ;; esac
-          title="Infinite Noise Numbers ${GITHUB_REF_NAME#v}"
+          title="TrueRNG Numbers ${GITHUB_REF_NAME#v}"
           # A tag made on GitHub's own release page already has a release; a pushed tag does not.
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" "$zip" SHA256SUMS.txt

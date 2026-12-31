@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>truerng-cli</AssemblyName>
+    <RootNamespace>TrueRng.Cli</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../TrueRng.Core/TrueRng.Core.csproj" />
+    <ProjectReference Include="../TrueRng.Web/TrueRng.Web.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,14 +1,17 @@
-# Infinite Noise Numbers
+# TrueRNG Numbers
 
-A Windows app that turns an [Infinite Noise TRNG](https://github.com/waywardgeek/infnoise) USB stick into
-random numbers, keys, white noise and one-time pads. There is a window (`InfNoiseNumbers.exe`), a
-command-line tool (`infnoise-cli.exe`) and an optional [web interface](docs/web-interface.md).
+A Windows app that turns a [ubld.it TrueRNG3](https://ubld.it/) USB stick into random numbers, keys, white noise
+and one-time pads. There is a window (`TrueRngNumbers.exe`), a command-line tool (`truerng-cli.exe`) and an
+optional [web interface](docs/web-interface.md).
+
+This is a port of [Infinite Noise Numbers](https://github.com/MrCruello/infnoise-numbers) by MrCruello, which does
+the same for the Infinite Noise TRNG. It is unofficial and not connected with ubld.it.
 
 ![Integers tab](docs/integers.png)
 
-> **Status:** the self-test has passed on a real stick on Windows, both in the app and through the Windows
-> service. The automated tests use a simulated stick,
-> and compare the health check and Keccak with the upstream C code. Run the self-test on your own stick first.
+> **Status: not yet tried on a real stick.** The automated tests use a simulated one. Finding the stick, reading
+> from it and the speeds given below are unconfirmed. Run the self-test on your own stick before relying on any
+> output.
 
 ## What it makes
 
@@ -24,11 +27,10 @@ command-line tool (`infnoise-cli.exe`) and an optional [web interface](docs/web-
 
 ## Getting started
 
-1. Download the zip from [Releases](https://github.com/MrCruello/infnoise-numbers/releases) and unzip it. .NET
-   does not need installing. To build the programs yourself, install the .NET 10 SDK and run `publish.sh`
-   (in Git Bash on Windows).
-2. Plug in the stick. Windows Update normally installs the FTDI driver. If the app says `ftd2xx.dll` is
-   missing, get the [D2XX driver from FTDI](https://ftdichip.com/drivers/d2xx-drivers/).
+1. Get the programs: download them from this repository's Releases or Actions page, or install the .NET 10 SDK and
+   run `publish.sh` (in Git Bash on Windows). .NET is not needed to run them.
+2. Plug in the stick. Windows 10 and 11 have the driver built in, and the stick appears in Device Manager as a
+   COM port.
 3. Open the **Device** tab and choose **Run self-test**.
 
 The `.exe` files are not code-signed, so Windows SmartScreen may warn about them the first time.
@@ -38,11 +40,12 @@ simulated and are marked as such in the window, in file names, in text files and
 
 ## White noise
 
-A stick yields about 259,000 bits of entropy per second, so true random audio takes longer to make than to
-play: about 2 min 45 s for a minute of 44.1 kHz mono, and twice that for stereo. The app shows an estimate
-first. **Fast** mode stretches the entropy with Keccak. It sounds the same, but it is hardware-seeded rather
-than true random. WAV and FLAC keep the exact samples; MP3 is lossy. Random noise hardly compresses, so FLAC files are nearly as large as WAV, but
-they carry a checksum and have no 4 GB limit.
+The vendor rates the stick at over 400,000 bits per second. The app uses half of that (see
+[How it works](#how-it-works)), so true random audio takes longer to make than to play: about 3 min 30 s for a
+minute of 44.1 kHz mono, and twice that for stereo. The app shows an estimate first. **Fast** mode stretches the
+entropy with Keccak. It sounds the same, but it is hardware-seeded rather than true random. WAV and FLAC keep the
+exact samples; MP3 is lossy. Random noise hardly compresses, so FLAC files are nearly as large as WAV, but they
+carry a checksum and have no 4 GB limit.
 
 ## Diceware passphrases
 
@@ -83,23 +86,23 @@ A one-time pad is only as good as its handling:
   may not erase it.
 - A pad hides the text only. It does not show whether a message was altered.
 
-Pads always use true entropy; Fast mode is not offered. The app makes pads and does not encrypt messages.
+Fast mode is not offered for pads. The app makes pads and does not encrypt messages.
 
 ## Command line
 
 ```
-infnoise-cli int --min 1 --max 49 --count 6 --unique --sort
-infnoise-cli password --length 24 --count 5
-infnoise-cli diceware --lang fr --words 7 --separator hyphen
-infnoise-cli prime --bits 2048 --hex
-infnoise-cli noise --length 00:01:00 --out noise.wav
-infnoise-cli otp --pages 50 --charset letters --out pad.pdf
-infnoise-cli selftest
-infnoise-cli serve --port 8080 --public-url https://rng.example.com
+truerng-cli int --min 1 --max 49 --count 6 --unique --sort
+truerng-cli password --length 24 --count 5
+truerng-cli diceware --lang fr --words 7 --separator hyphen
+truerng-cli prime --bits 2048 --hex
+truerng-cli noise --length 00:01:00 --out noise.wav
+truerng-cli otp --pages 50 --charset letters --out pad.pdf
+truerng-cli selftest
+truerng-cli serve --port 8080 --public-url https://rng.example.com
 ```
 
-Run `infnoise-cli --help` for every option. Exit codes: 0 success, 1 device or file error (or a failed
-self-test), 2 bad options, 130 cancelled.
+`truerng-cli devices` lists the connected sticks, and `--port-name COM5` chooses one. Run `truerng-cli --help` for
+every option. Exit codes: 0 success, 1 device or file error (or a failed self-test), 2 bad options, 130 cancelled.
 
 ## Web interface
 
@@ -110,19 +113,26 @@ Caddy and nginx.
 
 ## How it works
 
-1. The stick is clocked through FTDI's D2XX driver in synchronous bit-bang mode, 512 bits at a time.
-2. Each block goes through a port of the upstream health check. Generation stops on a fault; there is no
-   fallback to another generator.
-3. Blocks are whitened with Keccak-1600, and no more bits come out than the entropy measured.
-4. Generators redraw out-of-range values, so there is no modulo bias.
+1. The app finds the stick's COM port by its USB ID (`04D8:F5FE`), so it never opens or reads any other serial
+   device. It then turns on DTR, the signal that makes the stick send.
+2. The first 4,096 bytes are checked before anything is generated.
+3. All data goes through the two continuous health tests of NIST SP 800-90B (repeated bytes, and one value turning
+   up too often), plus a check for repeated blocks. Any fault stops generation. There is no fallback to another
+   generator.
+4. Every 64 bytes from the stick go through Keccak-1600, which gives 32 bytes of output.
+5. Generators redraw out-of-range values, so there is no modulo bias.
 
-Differences from upstream:
+### What the app can't check
 
-- Warm-up gives up after a fixed number of blocks instead of possibly looping forever.
-- The USB latency timer is set to 1 ms (2 ms if refused).
-- Blocks slower than 5 ms are rejected, as on Linux. Upstream's Windows driver has that check disabled. If a
-  PC mostly can't meet 5 ms, the app raises the limit to 40 ms and shows that it did.
-- The first block after a pause is discarded.
+The Infinite Noise stick sends raw circuit noise, so the original app can measure its entropy. The TrueRNG3 mixes
+and whitens its data *inside the stick*, which makes that impossible from outside. The health tests and self-test
+catch a stick that is stuck, repeating, clearly biased or unplugged. They would not notice one whose output looks
+random but isn't.
+
+So "true random" here rests on the vendor's description of the hardware. As a margin, the app credits the stick
+with only half the entropy it claims, 4 bits per byte, which is why two bytes go in for each byte that comes out.
+
+Older TrueRNG models share the TrueRNG3's USB ID, so the app can't tell them apart. They may work, but slower.
 
 Primes above 512 bits are found by searching upwards from a random start, as OpenSSL does. All primes are
 probable primes that pass 40 Miller–Rabin rounds.
@@ -132,14 +142,15 @@ This is a hobby project that has had no independent security review.
 ## Development
 
 ```
-dotnet test tests/InfNoise.Tests
+dotnet test tests/TrueRng.Tests
 ```
 
-`tests/reference` holds the C program that produced the upstream reference values. Set `INFNOISE_SCREENSHOTS`
-to a folder to have the tests save a picture of each tab.
+The tests run on Windows, Linux and macOS; the app reads a real stick on Windows only. `tests/reference` holds the
+C program that produced the Keccak reference values. Set `TRUERNG_SCREENSHOTS` to a folder to have the tests save a
+picture of each tab.
 
 ## Licence
 
-This project's own code is under the [MIT licence](LICENSE). The components it includes keep their own
+The code is under the [MIT licence](LICENSE), as is the original. The components it includes keep their own
 licences, among them the LGPL 3.0 MP3 encoder. They are listed in
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

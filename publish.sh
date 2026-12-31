@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 rm -rf dist
 for project in App Cli; do
-  dotnet publish "src/InfNoise.$project" -c Release -r win-x64 --self-contained -o dist \
+  dotnet publish "src/TrueRng.$project" -c Release -r win-x64 --self-contained -o dist \
     -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true \
     -p:EnableCompressionInSingleFile=true -p:DebugType=none
 done

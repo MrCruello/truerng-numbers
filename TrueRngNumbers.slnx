@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TrueRng.App/TrueRng.App.csproj" />
+    <Project Path="src/TrueRng.Cli/TrueRng.Cli.csproj" />
+    <Project Path="src/TrueRng.Web/TrueRng.Web.csproj" />
+    <Project Path="src/TrueRng.Core/TrueRng.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TrueRng.Tests/TrueRng.Tests.csproj" />
+  </Folder>
+</Solution>

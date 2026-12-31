@@ -17,21 +17,21 @@ Pick one:
 - **Command line:** runs until you press Ctrl+C.
 
   ```
-  infnoise-cli serve --port 8080 --public-url https://rng.example.com
+  truerng-cli serve --port 8080 --public-url https://rng.example.com
   ```
 
 - **Windows service:** starts with Windows, with nobody signed in. Use an administrator prompt.
 
   ```
-  infnoise-cli service install --port 8080 --public-url https://rng.example.com
-  infnoise-cli service uninstall
+  truerng-cli service install --port 8080 --public-url https://rng.example.com
+  truerng-cli service uninstall
   ```
 
 `--public-url` is the address people type in the browser. Without it, only `http://localhost:8080` works.
 Requests that name any other site are refused, so that a web page you visit can't use the port behind your back.
 To use a folder, include it: `--public-url https://example.com/rng`.
 
-`--serial S` chooses a stick, and `--demo` uses simulated data.
+`--port-name COM5` chooses a stick, and `--demo` uses simulated data.
 
 ## Caddy
 
@@ -73,7 +73,7 @@ server {
     ssl_certificate     /path/to/fullchain.pem;
     ssl_certificate_key /path/to/privkey.pem;
 
-    auth_basic "Infinite Noise Numbers";
+    auth_basic "TrueRNG Numbers";
     auth_basic_user_file /path/to/htpasswd;
     client_max_body_size 6m;    # for your own word lists
 
@@ -107,4 +107,4 @@ For a folder, use `location /rng/ {` with the same lines, and `--public-url http
 |---|---|
 | "This address is not allowed" or "The request came from another site" | Set the public address to exactly what the browser shows, including `https://` and any port |
 | The proxy says 502 or "bad gateway" | The app isn't running, or the port differs |
-| The service doesn't start | Run the same options with `infnoise-cli serve` to see the message |
+| The service doesn't start | Run the same options with `truerng-cli serve` to see the message |
