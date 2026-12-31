@@ -9,9 +9,9 @@ the same for the Infinite Noise TRNG. It is unofficial and not connected with ub
 
 ![Integers tab](docs/integers.png)
 
-> **Status: not yet tried on a real stick.** The automated tests use a simulated one. Finding the stick, reading
-> from it and the speeds given below are unconfirmed. Run the self-test on your own stick before relying on any
-> output.
+> **Status:** the self-test has passed on a real TrueRNG3 on Windows, at about the speed the vendor states. The
+> automated tests use a simulated stick, and the Windows service has not been tried with a real one. Sticks and PCs
+> vary, so run the self-test on yours before relying on the output.
 
 ## What it makes
 

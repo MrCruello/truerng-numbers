@@ -2,7 +2,8 @@ Random numbers, passwords, Diceware passphrases, keys, primes, white noise (WAV/
 booklets from a TrueRNG3 USB stick, for 64-bit Windows. A port of
 [Infinite Noise Numbers](https://github.com/MrCruello/infnoise-numbers) by MrCruello.
 
-**This version has not been tried on a real stick yet.** Run the self-test on yours before relying on the output.
+The self-test has passed on a real TrueRNG3, but the Windows service has not been tried with one. Sticks and PCs vary,
+so run the self-test on yours before relying on the output.
 
 **To start**
 
